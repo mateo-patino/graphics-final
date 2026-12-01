@@ -4,12 +4,16 @@
 #include <memory>
 
 #include "read_model_and_rig_from_json.h" 
+#include "Camera.h"
+//#include "read_json.h"
 #include "catmull_rom_interpolation.h"
 #include "forward_kinematics.h"
 #include "linear_blend_skinning.h"
 #include "Object.h"
+#include "Light.h"
 #include "MeshTriangle.h"
 #include "AABBTree.h"
+#include "viewing_ray.h"
 
 int main(int argc, char **argv)
 {
@@ -28,30 +32,38 @@ int main(int argc, char **argv)
     */
 
     /* Video settings (fps, duration, etc.) */
-    const int total_duration = 30; // seconds 
-    const int fps = 60;
-    const int num_frames = total_duration * fps; 
+    const unsigned total_duration = 30; // seconds 
+    const unsigned fps = 60;
+    const unsigned num_frames = total_duration * fps; 
 
     /* Resolution */
-    const int width = 1920;
-    const int height = 1080;
+    const unsigned width = 1920;
+    const unsigned height = 1080;
 
     /* Time stepping */
     const double dt = static_cast<double>(total_duration) / num_frames;
     double t = 0;
 
     /* Load mesh from the JSON file */
-    const std::string json_filename = "./assets/spiderman0.json"; 
+    const std::string mesh_json_path = "./assets/spiderman0.json"; 
     Eigen::MatrixXd V, W;
     Eigen::MatrixXi F;
     Eigen::VectorXi b;
     std::vector<std::vector<std::pair<double, Eigen::Vector3d>>> fk_anim;
     Skeleton sk;
 
-    read_model_and_rig_from_json(json_filename, V, F, sk, W, fk_anim, b);
+    read_model_and_rig_from_json(mesh_json_path, V, F, sk, W, fk_anim, b);
 
     Eigen::MatrixXd deformed_V;
     std::vector<Eigen::Affine3d, Eigen::aligned_allocator<Eigen::Affine3d>> T;
+
+    /* Load scene and camera settings from json file */
+    const std::string scene_json_path = "./assets/scene0.json";
+    Camera camera;
+    std::vector<std::shared_ptr<Object>> objects;
+    std::vector<std::shared_ptr<Light>> lights;
+
+    read_json(scene_json_path, camera, objects, lights);
 
     /* 
     * Triangle vector. This is the input for the BVH constructor.
@@ -69,11 +81,11 @@ int main(int argc, char **argv)
     /* Pixel buffer */ 
     std::vector<unsigned char> frame(3*width*height);
 
-    for (int i = 0; i < num_frames; i++) 
+    for (int nf = 0; nf < num_frames; nf++) 
     {
         /* Compute mesh at time t. Find xzx for all bones, compute new T, and then deform mesh */
         for (int b = 0; b < sk.size(); b++) {
-            sk[b].xzx = catmull_rom_interpolation(fk_anim[b], t); 
+            sk[b].xzx = catmull_rom_interpolation(fk_anim[b], t);
         }
 
         forward_kinematics(sk, T);
@@ -82,7 +94,18 @@ int main(int argc, char **argv)
         /* Compute AABB tree. Note we're rebuilding the tree every iteration (let's hope this is fine) */
         std::shared_ptr<AABBTree> root = std::make_shared<AABBTree>(triangles);
 
-                 
+        /* Render frame with ray tracing layer */
+        for (unsigned i = 0; i < height; i++)
+        {
+            for (unsigned j = 0; j < width; j++)
+            {
+                Eigen::Vector3d rgb(0, 0, 0);
+
+                Ray ray = viewing_ray(camera, i, j, width, height);
+            }
+        }
+
+        /* TODO: export frame */
        
         t += dt;
     }
