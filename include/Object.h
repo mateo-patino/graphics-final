@@ -28,23 +28,6 @@ struct Object
     const double max_t,
     double & t,
     std::shared_ptr<Object> & descendant) const = 0;
-  // Compute squared distance from the given query point to this object.
-  //
-  // Inputs:
-  //   query  3D query point
-  //   min_sqrd  minimum squared distance to consider
-  //   max_sqrd  maximim squared distance to consider
-  // Outputs:
-  //   sqrd  squared distance 
-  //   descendant  if minimal distance was found at a descendant, pass along a
-  //     pointer to that descendant (only necessary for hierarchical Objects)
-  // Returns true iff a valid squared distance was recorded
-  virtual bool point_squared_distance(
-    const Eigen::RowVector3d & query,
-    const double min_sqrd,
-    const double max_sqrd,
-    double & sqrd,
-    std::shared_ptr<Object> & descendant) const = 0;
 };
 
 #endif

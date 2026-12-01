@@ -9,7 +9,6 @@
 
 // Implementation
 #include "ray_intersect_box.h"
-#include "point_box_squared_distance.h"
 
 struct AABBTree : public Object, public std::enable_shared_from_this<AABBTree>
 {
@@ -44,17 +43,6 @@ struct AABBTree : public Object, public std::enable_shared_from_this<AABBTree>
     const double max_t,
     double & t,
     std::shared_ptr<Object> & descendant) const override;
-
-  bool point_squared_distance(
-    const Eigen::RowVector3d & query,
-    const double min_sqrd,
-    const double max_sqrd,
-    double & sqrd,
-    std::shared_ptr<Object> & descendant) const override
-  {
-    assert(false && "Do not use recursive DFS for AABBTree distance");
-    return false;
-  }
 };
 
 #endif
