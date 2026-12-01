@@ -2,7 +2,6 @@
 #define OBJECT_H
 
 // Empty "boxable" and hierarchical object class
-//
 #include "BoundingBox.h"
 #include <Eigen/Core>
 #include <memory>
