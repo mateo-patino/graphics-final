@@ -1,0 +1,2 @@
+CompileFlags:
+  Add: [-I/opt/homebrew/include/eigen3/, -I/Users/mateopatinohasbon/graphics/final/external/libigl/include/]
