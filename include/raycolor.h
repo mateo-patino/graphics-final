@@ -23,4 +23,6 @@ Eigen::Vector3d raycolor(
   const std::vector< std::shared_ptr<Light> > & lights,
   const int num_recursive_calls);
 
+double linear_to_srgb(double c);
+
 #endif

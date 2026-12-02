@@ -2,6 +2,8 @@
 #include <vector>
 #include <Eigen/Core>
 #include <memory>
+#include <algorithm>
+#include <cstdlib>
 
 #include "read_model_and_rig_from_json.h" 
 #include "Camera.h"
@@ -16,6 +18,7 @@
 #include "raycolor.h"
 #include "Texture.h"
 #include "viewing_ray.h"
+#include "write_ppm.h"
 
 int main(int argc, char **argv)
 {
@@ -45,6 +48,17 @@ int main(int argc, char **argv)
     /* Time stepping */
     const double dt = static_cast<double>(total_duration) / num_frames;
     double t = 0;
+
+    /* Output path */
+    namespace fs = std::filesystem;
+    const std::string label = "first_test";
+    std::string output_dir = "renders/" + label + "/";
+
+    if (fs::exists(output_dir)){
+        output_dir += get_timestamp() + "/";
+    }
+
+    fs::create_directories(output_dir);
 
     /* Load mesh from the JSON file */
     const std::string mesh_json_path = "./assets/spiderman0.json"; 
@@ -123,15 +137,23 @@ int main(int argc, char **argv)
                 
                 const Eigen::Vector3d rgb = raycolor(ray, 1.0, objects, lights, 0);
 
+                auto clamp = [](double s){ return std::max(std::min(s,1.0),0.0);};
+                frame[0+3*(j+width*i)] = std::round(255.0*linear_to_srgb(rgb(0)));
+                frame[1+3*(j+width*i)] = std::round(255.0*linear_to_srgb(rgb(1)));
+                frame[2+3*(j+width*i)] = std::round(255.0*linear_to_srgb(rgb(2)));
             }
         }
+        
+        const std::string path = output_dir + "frame_" + std::to_string(nf) + ".ppm";
+        
+        if (!write_ppm(path, frame, width, height)) {
+            std::cerr << "Error: failed to write frame " << nf << " to " << path << "\n";
+            return EXIT_FAILURE;
+        }
 
-        /* TODO: export frame */
-       
+        std::cout << "Successfully saved frame " << nf << " to " << path << "\n";
         t += dt;
     }
 
-
-
-    return 0;
+    return EXIT_SUCCESS;
 }

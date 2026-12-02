@@ -8,6 +8,8 @@
 #include "MeshTriangle.h"
 
 #include <limits>
+#include <algorithm>
+#include <cmath>
 
 /* Fudge factor for detecting intersections. SHOULD ALWAYS BE A POSITIVE VALUE */
 constexpr double EPSILON = 0.0000001;
@@ -15,6 +17,21 @@ constexpr double EPSILON = 0.0000001;
 
 /* Maximum number of recursive calls */
 constexpr int MAX_RECURSIVE_DEPTH = 3;
+
+
+double linear_to_srgb(double c)
+{
+    // Clamp the linear color value to the displayable range.
+    c = std::max(0.0, std::min(c, 1.0));
+
+    // Convert low linear values using the linear part of the sRGB curve.
+    if (c <= 0.0031308) {
+        return 12.92 * c;
+    }
+
+    // Convert the remaining linear values using the nonlinear sRGB curve.
+    return 1.055 * std::pow(c, 1.0 / 2.4) - 0.055;
+}
 
 
 Eigen::Vector3d raycolor(const Ray & ray, const double min_t, const std::vector< std::shared_ptr<Object> > & objects, 
