@@ -61,19 +61,6 @@ int main(int argc, char **argv)
     Eigen::MatrixXd deformed_V;
     std::vector<Eigen::Affine3d, Eigen::aligned_allocator<Eigen::Affine3d>> T;
 
-    /* 
-    * Triangle vector. This is the input for the BVH constructor.
-    * Note this vector is only built once. Underneath the hood, forward kinematics
-    * will modify the V and F matrices that MeshTriangle stores (as references).
-    * Note that each MeshTriangle itself does not change throughout the animation.
-    */
-    std::vector<std::shared_ptr<MeshTriangle>> triangles;
-    triangles.reserve(F.rows());
-
-    for (int f = 0; f < F.rows(); f++) {
-        triangles.emplace_back(std::make_shared<MeshTriangle>(V, F, f));
-    }
-
     /* Load scene and camera settings from json file */
     const std::string scene_json_path = "./assets/scene0.json";
     Camera camera;
@@ -87,6 +74,19 @@ int main(int argc, char **argv)
 
     // Load the diffuse texture images used by the character materials.
     load_diffuse_textures("./assets/textures", mesh_materials, textures);
+
+    /* 
+    * Triangle vector. This is the input for the BVH constructor.
+    * Note this vector is only built once. Underneath the hood, forward kinematics
+    * will modify the V and F matrices that MeshTriangle stores (as references).
+    * Note that each MeshTriangle itself does not change throughout the animation.
+    */
+    std::vector<std::shared_ptr<MeshTriangle>> triangles;
+    triangles.reserve(F.rows());
+
+    for (int f = 0; f < F.rows(); f++) {
+        triangles.emplace_back(std::make_shared<MeshTriangle>(V, F, TC, FTC, face_material, mesh_materials, textures, f));
+    }
 
     /* Pixel buffer */ 
     std::vector<unsigned char> frame(3*width*height);
