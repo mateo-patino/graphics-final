@@ -4,6 +4,8 @@
 #include "Ray.h"
 #include "Plane.h"
 #include "AABBTree.h"
+#include "MeshTriangle.h"
+#include "barycentric_coordinates.h"
 #include <algorithm>
 #include <cmath>
 
@@ -161,6 +163,63 @@ Eigen::Vector3d blinn_phong_shading_on_plane(const Ray & ray, std::shared_ptr<Pl
         }
         
         /* No shadow ray intersections so compute diffuse and specular contributions */
+        lambertian_diffuse(color, diffuse_coef, light->I, normal, to_light);
+        blinn_phong_specular(color, specular_coef, light->I, normal, get_half_vector(to_light, ray), phong_exp);
+    }
+
+    return color;
+}
+
+
+Eigen::Vector3d blinn_phong_shading_on_mesh(const Ray & ray, std::shared_ptr<aabb_node> descendant, const double & t, const Eigen::Vector3d & n,
+        const std::vector<std::shared_ptr<Object>> & objects, const std::vector<std::shared_ptr<Light>> & lights)
+{
+    // Extract the hit triangle and its material.
+    std::shared_ptr<MeshTriangle> triangle = std::static_pointer_cast<MeshTriangle>(descendant);
+    const MeshMaterial & material = (*triangle->materials)[triangle->material_id];
+
+    // Compute the hit point and its barycentric coordinates.
+    const Eigen::Vector3d hit_point = ray.origin + t * ray.direction;
+    const Eigen::Vector3d weights = barycentric_coordinates(hit_point, triangle->V.row(triangle->F(triangle->f,0)), triangle->V.row(triangle->F(triangle->f,1)), triangle->V.row(triangle->F(triangle->f,2)));
+
+    // Interpolate the three per-corner UV coordinates at the hit point.
+    Eigen::Vector2d uv = Eigen::Vector2d::Zero();
+    if (triangle->TC && triangle->FTC)
+    {
+        Eigen::Vector2d uv0 = (*triangle->TC).row((*triangle->FTC)(triangle->f,0));
+        Eigen::Vector2d uv1 = (*triangle->TC).row((*triangle->FTC)(triangle->f,1));
+        Eigen::Vector2d uv2 = (*triangle->TC).row((*triangle->FTC)(triangle->f,2));
+        uv = weights(0) * uv0 + weights(1) * uv1 + weights(2) * uv2;
+    }
+
+    // Select the diffuse color from the texture or from the material table.
+    Eigen::Vector3d diffuse_coef = material.color;
+    if (material.has_texture && triangle->textures && material.texture_id >= 0) {
+        diffuse_coef = (*triangle->textures)[material.texture_id].sample(uv(0), uv(1));
+    }
+    const Eigen::Vector3d ambient_coef = diffuse_coef;
+    const Eigen::Vector3d specular_coef = material.ks;
+    const double phong_exp = material.phong_exponent;
+
+    // Regardless of any light sources, ambient light always exists.
+    Eigen::Vector3d color = AMBIENT_INTENSITY * ambient_coef;
+
+    // Iterate over all light sources and add their respective diffuse and specular contributions.
+    std::shared_ptr<Light> light;
+    Eigen::Vector3d to_light;
+    Ray shadow_ray(hit_point, Eigen::Vector3d::Zero());
+    double max_t;
+    const Eigen::Vector3d normal = n.normalized();
+    for (int i = 0, len = lights.size(); i < len; i++)
+    {
+        light = lights[i];
+        light->direction(hit_point, to_light, max_t);
+
+        // If current light ray is blocked by object, skip this light source.
+        get_shadow_ray(hit_point, to_light, normal, shadow_ray);
+        if (shadow_ray_intersects(shadow_ray, objects, max_t)) continue;
+
+        // No shadow ray intersections so compute diffuse and specular contributions.
         lambertian_diffuse(color, diffuse_coef, light->I, normal, to_light);
         blinn_phong_specular(color, specular_coef, light->I, normal, get_half_vector(to_light, ray), phong_exp);
     }

@@ -5,6 +5,7 @@
 #include "Ray.h"
 #include "Plane.h"
 #include "AABBTree.h"
+#include "MeshTriangle.h"
 
 #include <limits>
 
@@ -13,7 +14,7 @@ constexpr double EPSILON = 0.0000001;
 
 
 /* Maximum number of recursive calls */
-constexpr int MAX_RECURSIVE_DEPTH = 10;
+constexpr int MAX_RECURSIVE_DEPTH = 3;
 
 
 Eigen::Vector3d raycolor(const Ray & ray, const double min_t, const std::vector< std::shared_ptr<Object> > & objects, 
@@ -65,16 +66,17 @@ Eigen::Vector3d raycolor(const Ray & ray, const double min_t, const std::vector<
     /* Compute local color and extract material */
     auto target = objects[hit_id];
     Eigen::Vector3d local_color;
-    std::shared_ptr<Material> material;
+    Eigen::Vector3d km;
 
     if (target->obj_type == PLANE){
         auto ptr = std::static_pointer_cast<Plane>(target->obj);
         local_color = blinn_phong_shading_on_plane(ray, ptr, t, normal, objects, lights);
-        material = ptr->material;
+        km = ptr->material->km;
     }
     else {
         local_color = blinn_phong_shading_on_mesh(ray, descendant, t, normal, objects, lights);
-        material = descendant->material;
+        std::shared_ptr<MeshTriangle> triangle = std::static_pointer_cast<MeshTriangle>(descendant);
+        km = (*triangle->materials)[triangle->material_id].km;
     }
 
     /* Collect reflected color if possible */
@@ -85,10 +87,8 @@ Eigen::Vector3d raycolor(const Ray & ray, const double min_t, const std::vector<
         const Eigen::Vector3d r = reflect(ray.direction, normal);
         const Ray reflection_ray = { hit_point + EPSILON * normal, r.normalized() };
 
-        /* TODO: this needs to be entry-wise scaled by kw or something */
         reflection_color = raycolor(reflection_ray, EPSILON, objects, lights, num_recursive_calls + 1);
     }
 
-    const Eigen::Vector3d km = material->km;
     return local_color + km.cwiseProduct(reflection_color); 
 }
