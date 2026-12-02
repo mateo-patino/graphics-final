@@ -13,6 +13,7 @@
 #include "Light.h"
 #include "MeshTriangle.h"
 #include "AABBTree.h"
+#include "Texture.h"
 #include "viewing_ray.h"
 
 int main(int argc, char **argv)
@@ -48,11 +49,14 @@ int main(int argc, char **argv)
     const std::string mesh_json_path = "./assets/spiderman0.json"; 
     Eigen::MatrixXd V, W;
     Eigen::MatrixXi F;
+    Eigen::MatrixXd TC;
+    Eigen::MatrixXi FTC;
+    Eigen::VectorXi face_material;
     Eigen::VectorXi b;
     std::vector<std::vector<std::pair<double, Eigen::Vector3d>>> fk_anim;
     Skeleton sk;
 
-    read_model_and_rig_from_json(mesh_json_path, V, F, sk, W, fk_anim, b);
+    read_model_and_rig_from_json(mesh_json_path, V, F, TC, FTC, face_material, sk, W, fk_anim, b);
 
     Eigen::MatrixXd deformed_V;
     std::vector<Eigen::Affine3d, Eigen::aligned_allocator<Eigen::Affine3d>> T;
@@ -75,8 +79,14 @@ int main(int argc, char **argv)
     Camera camera;
     std::vector<std::shared_ptr<Object>> objects;
     std::vector<std::shared_ptr<Light>> lights;
+    std::vector<MeshMaterial> mesh_materials;
+    MeshMaterial default_mesh_material;
+    std::vector<Texture> textures;
 
-    read_json(scene_json_path, camera, objects, lights);
+    read_json(scene_json_path, camera, objects, lights, mesh_materials, default_mesh_material);
+
+    // Load the diffuse texture images used by the character materials.
+    load_diffuse_textures("./assets/textures", mesh_materials, textures);
 
     /* Pixel buffer */ 
     std::vector<unsigned char> frame(3*width*height);

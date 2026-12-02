@@ -7,6 +7,7 @@
 #include <unordered_map>
 #include "Camera.h"
 #include "Object.h"
+#include "MeshMaterial.h"
 // Forward declaration
 struct Object;
 struct Light;
@@ -23,7 +24,9 @@ inline bool read_json(
   const std::string & filename, 
   Camera & camera,
   std::vector<std::shared_ptr<Object> > & objects,
-  std::vector<std::shared_ptr<Light> > & lights);
+  std::vector<std::shared_ptr<Light> > & lights,
+  std::vector<MeshMaterial> & mesh_materials,
+  MeshMaterial & default_mesh_material);
 
 // Implementation
 
@@ -45,7 +48,9 @@ inline bool read_json(
   const std::string & filename, 
   Camera & camera,
   std::vector<std::shared_ptr<Object> > & objects,
-  std::vector<std::shared_ptr<Light> > & lights)
+  std::vector<std::shared_ptr<Light> > & lights,
+  std::vector<MeshMaterial> & mesh_materials,
+  MeshMaterial & default_mesh_material)
 {
   // Heavily borrowing from
   // https://github.com/yig/graphics101-raycasting/blob/master/parser.cpp
@@ -121,6 +126,55 @@ inline bool read_json(
     }
   };
   parse_lights(j["lights"],lights);
+
+  // Parse the default material used by character materials.
+  const json & jcharacter = j["character"];
+  const json & jdefault = jcharacter["default_material"];
+  default_mesh_material.id = -1;
+  default_mesh_material.name = "default";
+  default_mesh_material.texture = "";
+  default_mesh_material.has_texture = false;
+  default_mesh_material.texture_id = -1;
+  default_mesh_material.color = Eigen::Vector3d::Ones();
+  default_mesh_material.has_color = false;
+  default_mesh_material.skip = false;
+  default_mesh_material.priority = 0;
+  default_mesh_material.ks = parse_Vector3d(jdefault["ks"]);
+  default_mesh_material.km = parse_Vector3d(jdefault["km"]);
+  default_mesh_material.phong_exponent = jdefault["phong_exponent"];
+
+  // Parse the character material table indexed by face_material.
+  const json & jmaterials = jcharacter["materials"];
+  mesh_materials.resize(15);
+  for (json::const_iterator it = jmaterials.begin(); it != jmaterials.end(); ++it) {
+    MeshMaterial material;
+    material.id = std::stoi(it.key());
+    material.name = (*it)["name"];
+    material.texture = "";
+    material.has_texture = false;
+    material.texture_id = -1;
+    material.color = Eigen::Vector3d::Ones();
+    material.has_color = false;
+    material.skip = false;
+    material.priority = 0;
+    material.ks = default_mesh_material.ks;
+    material.km = default_mesh_material.km;
+    material.phong_exponent = default_mesh_material.phong_exponent;
+    if ((*it).count("texture")) {
+      material.texture = (*it)["texture"];
+      material.has_texture = true;
+    }
+    if ((*it).count("color")) {
+      material.color = parse_Vector3d((*it)["color"]);
+      material.has_color = true;
+    }
+    if ((*it).count("skip")) material.skip = (*it)["skip"];
+    if ((*it).count("priority")) material.priority = (*it)["priority"];
+    if ((*it).count("ks")) material.ks = parse_Vector3d((*it)["ks"]);
+    if ((*it).count("km")) material.km = parse_Vector3d((*it)["km"]);
+    if ((*it).count("phong_exponent")) material.phong_exponent = (*it)["phong_exponent"];
+    mesh_materials[material.id] = material;
+  }
 
   /* Object parsing happens here */
   auto parse_objects = [&parse_Vector3d,&filename,&materials](

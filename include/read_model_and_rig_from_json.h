@@ -23,6 +23,9 @@ bool read_model_and_rig_from_json(
   const std::string & filename,
   Eigen::MatrixXd & V,
   Eigen::MatrixXi & F,
+  Eigen::MatrixXd & TC,
+  Eigen::MatrixXi & FTC,
+  Eigen::VectorXi & face_material,
   Skeleton & skeleton,
   Eigen::MatrixXd & W,
   std::vector<std::vector<std::pair<double, Eigen::Vector3d> > > & fk_anim, 
@@ -31,7 +34,7 @@ bool read_model_and_rig_from_json(
 // Implementation
 
 #include <json.hpp>
-#include <igl/read_triangle_mesh.h>
+#include <igl/readOBJ.h>
 #include <igl/readDMAT.h>
 #include <igl/dirname.h>
 #include <Eigen/Geometry>
@@ -43,6 +46,9 @@ bool read_model_and_rig_from_json(
   const std::string & filename,
   Eigen::MatrixXd & V,
   Eigen::MatrixXi & F,
+  Eigen::MatrixXd & TC,
+  Eigen::MatrixXi & FTC,
+  Eigen::VectorXi & face_material,
   Skeleton & skeleton,
   Eigen::MatrixXd & W,
   std::vector<std::vector<std::pair<double, Eigen::Vector3d> > > & fk_anim,
@@ -74,8 +80,16 @@ bool read_model_and_rig_from_json(
   // Parse mesh
   std::string mesh_filename = j["model"]["file"];
 
- /* this read_triangle_mesh function from igl appears to read meshes */
-  igl::read_triangle_mesh(dir+mesh_filename,V,F);
+  // Read vertex positions, texture coordinates, face indices, and texture face indices.
+  Eigen::MatrixXd CN;
+  Eigen::MatrixXi FN;
+  igl::readOBJ(dir+mesh_filename, V, TC, CN, F, FTC, FN);
+
+  // Read one material index for every face in OBJ face order.
+  face_material.resize(j["face_material"].size());
+  for (int i = 0; i < face_material.size(); i++) {
+    face_material(i) = j["face_material"][i];
+  }
 
   // Parse weights
   std::string weights_filename = j["weights"]["file"];

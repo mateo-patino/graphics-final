@@ -85,7 +85,7 @@ bool ray_intersect_aabb(const Ray& ray, const std::shared_ptr<aabb_node> tree, c
     /*
     * Below we implement the following logic:
     * 1) If a child is not a primitive, it must be a aabb_node so we recurse. 
-    * 2) If it is a primitive, we call its ray intersection method and record
+    * 2) If it is a primitive, we call the ray intersection method and record
     *    any hits.
     * 3) Repeat this for both children.
     */

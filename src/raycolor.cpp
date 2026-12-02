@@ -1,10 +1,12 @@
 #include "raycolor.h"
 #include "intersect.h"
-#include "blinn_phong_shading.h"
+#include "bp_shading.h"
 #include "reflect.h"
 #include "Ray.h"
 #include "Plane.h"
 #include "AABBTree.h"
+
+#include <limits>
 
 /* Fudge factor for detecting intersections. SHOULD ALWAYS BE A POSITIVE VALUE */
 constexpr double EPSILON = 0.0000001;
@@ -18,7 +20,7 @@ Eigen::Vector3d raycolor(const Ray & ray, const double min_t, const std::vector<
         const std::vector< std::shared_ptr<Light> > & lights, const int num_recursive_calls)
 {
     /* Check if current ray intersects at all. If not, return background color */
-    double t = 0;
+    double t = std::numeric_limits<double>::infinity();
     Eigen::Vector3d normal;
 
     /* For saving partial hit information */
@@ -41,7 +43,7 @@ Eigen::Vector3d raycolor(const Ray & ray, const double min_t, const std::vector<
         else if (object->obj_type == AABBTREE)
         {
             auto ptr = std::static_pointer_cast<aabb_node>(object->obj);
-            got_hit = ray_intersect_aabb(ray, ptr, min_t, max_t, t_tmp, descendant, normal_tmp);
+            got_hit = ray_intersect_aabb(ray, ptr, min_t, std::numeric_limits<double>::infinity(), t_tmp, descendant, normal_tmp);
         }
         
         /* Update hit information */
