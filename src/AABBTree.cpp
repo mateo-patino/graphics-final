@@ -110,3 +110,26 @@ aabb_node::aabb_node(const std::vector<std::shared_ptr<aabb_node>>& triangles)
 
     create_aabb_tree(t_cpy, *this, 0, static_cast<int>(t_cpy.size()) - 1);
 }
+
+void refit_aabb_tree(const std::shared_ptr<aabb_node> & tree)
+{
+    // Stop if there is no node to refit.
+    if (!tree) return;
+
+    // Refit a leaf triangle from its current vertex positions.
+    if (!tree->left && !tree->right)
+    {
+        std::shared_ptr<MeshTriangle> triangle = std::static_pointer_cast<MeshTriangle>(tree);
+        triangle->refit_box();
+        return;
+    }
+
+    // Refit both child subtrees before refitting this node.
+    refit_aabb_tree(tree->left);
+    refit_aabb_tree(tree->right);
+
+    // Rebuild this node's box from its current child boxes.
+    tree->box = BoundingBox();
+    if (tree->left) insert_box_into_box(tree->left->box, tree->box);
+    if (tree->right) insert_box_into_box(tree->right->box, tree->box);
+}

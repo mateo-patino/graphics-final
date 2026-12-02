@@ -15,15 +15,12 @@
 //   objects  list of objects in the scene
 //   lights  list of lights in the scene
 //   num_recursive_calls  how many times has raycolor been called already
-// Outputs:
-//   rgb  collected color 
-// Returns rgb color iff a hit was found, otherwise, we set it to a background color of black
+// Returns the collected color, or a background color of black if no hit was found.
 Eigen::Vector3d raycolor(
   const Ray & ray, 
   const double min_t,
   const std::vector< std::shared_ptr<Object> > & objects,
   const std::vector< std::shared_ptr<Light> > & lights,
-  const int num_recursive_calls,
-  Eigen::Vector3d & rgb);
+  const int num_recursive_calls);
 
 #endif

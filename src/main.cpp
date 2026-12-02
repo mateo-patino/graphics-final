@@ -13,6 +13,7 @@
 #include "Light.h"
 #include "MeshTriangle.h"
 #include "AABBTree.h"
+#include "raycolor.h"
 #include "Texture.h"
 #include "viewing_ray.h"
 
@@ -58,7 +59,7 @@ int main(int argc, char **argv)
 
     read_model_and_rig_from_json(mesh_json_path, V, F, TC, FTC, face_material, sk, W, fk_anim, b);
 
-    Eigen::MatrixXd deformed_V;
+    Eigen::MatrixXd deformed_V = V;
     std::vector<Eigen::Affine3d, Eigen::aligned_allocator<Eigen::Affine3d>> T;
 
     /* Load scene and camera settings from json file */
@@ -81,12 +82,21 @@ int main(int argc, char **argv)
     * will modify the V and F matrices that MeshTriangle stores (as references).
     * Note that each MeshTriangle itself does not change throughout the animation.
     */
-    std::vector<std::shared_ptr<MeshTriangle>> triangles;
+    std::vector<std::shared_ptr<aabb_node>> triangles;
     triangles.reserve(F.rows());
 
     for (int f = 0; f < F.rows(); f++) {
-        triangles.emplace_back(std::make_shared<MeshTriangle>(V, F, TC, FTC, face_material, mesh_materials, textures, f));
+        triangles.emplace_back(std::make_shared<MeshTriangle>(deformed_V, F, TC, FTC, face_material, mesh_materials, textures, f));
     }
+
+    // Build the BVH once from the initial mesh positions.
+    std::shared_ptr<aabb_node> root = std::make_shared<aabb_node>(triangles);
+
+    // Wrap the tree in our Object struct and push it into the scene once.
+    auto tree_obj = std::make_shared<Object>();
+    tree_obj->obj_type = AABBTREE;
+    tree_obj->obj = root;
+    objects.push_back(tree_obj);
 
     /* Pixel buffer */ 
     std::vector<unsigned char> frame(3*width*height);
@@ -101,15 +111,8 @@ int main(int argc, char **argv)
         forward_kinematics(sk, T);
         linear_blend_skinning(V, sk, T, W, deformed_V);
 
-        /* Compute AABB tree. Note we're rebuilding the tree every iteration (let's hope this is fine) */
-        std::shared_ptr<aabb_node> root = std::make_shared<aabb_node>(triangles);
-
-        /* Wrap the tree in our Object struct and push into the Objects array so it can be ray traced */
-        auto tree_obj = std::make_shared<Object>();
-        tree_obj->obj_type = AABBTREE;
-        tree_obj->obj = root;
-
-        objects.push_back(tree_obj);
+        // Refit the existing BVH around the newly posed vertex positions.
+        refit_aabb_tree(root);
 
         /* Render frame with ray tracing layer */
         for (unsigned i = 0; i < height; i++)

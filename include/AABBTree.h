@@ -45,4 +45,6 @@ struct aabb_node
     std::shared_ptr<Object> & descendant) const;
 };
 
+void refit_aabb_tree(const std::shared_ptr<aabb_node> & tree);
+
 #endif
