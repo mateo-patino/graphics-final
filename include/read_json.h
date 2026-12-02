@@ -6,6 +6,7 @@
 #include <memory>
 #include <unordered_map>
 #include "Camera.h"
+#include "Object.h"
 // Forward declaration
 struct Object;
 struct Light;
@@ -30,10 +31,7 @@ inline bool read_json(
 #include "readSTL.h"
 #include "dirname.h"
 #include "Object.h"
-#include "Sphere.h"
 #include "Plane.h"
-#include "Triangle.h"
-#include "TriangleSoup.h"
 #include "Light.h"
 #include "PointLight.h"
 #include "DirectionalLight.h"
@@ -124,6 +122,7 @@ inline bool read_json(
   };
   parse_lights(j["lights"],lights);
 
+  /* Object parsing happens here */
   auto parse_objects = [&parse_Vector3d,&filename,&materials](
     const json & j,
     std::vector<std::shared_ptr<Object> > & objects)
@@ -131,65 +130,32 @@ inline bool read_json(
     objects.clear();
     for(const json & jobj : j)
     {
-      if(jobj["type"] == "sphere")
-      {
-        std::shared_ptr<Sphere> sphere(new Sphere());
-        sphere->center = parse_Vector3d(jobj["center"]);
-        sphere->radius = jobj["radius"].get<double>();
-        objects.push_back(sphere);
-      }else if(jobj["type"] == "plane")
+        /* Parse a plane. Other object types were here but I got rid of them */
+      bool found_plane = false;
+      if(jobj["type"] == "plane")
       {
         std::shared_ptr<Plane> plane(new Plane());
         plane->point = parse_Vector3d(jobj["point"]);
         plane->normal = parse_Vector3d(jobj["normal"]).normalized();
-        objects.push_back(plane);
-      }else if(jobj["type"] == "triangle")
-      {
-        std::shared_ptr<Triangle> tri(new Triangle());
-        tri->corners = std::make_tuple(
-          parse_Vector3d(jobj["corners"][0]),
-          parse_Vector3d(jobj["corners"][1]),
-          parse_Vector3d(jobj["corners"][2]));
-        objects.push_back(tri);
-      }else if(jobj["type"] == "soup")
-      {
-        std::vector<std::vector<double> > V;
-        std::vector<std::vector<double> > F;
-        std::vector<std::vector<int> > N;
-        {
-#if defined(WIN32) || defined(_WIN32)
-#define PATH_SEPARATOR std::string("\\")
-#else
-#define PATH_SEPARATOR std::string("/")
-#endif
-          const std::string stl_path = jobj["stl"];
 
-          /* igl::readSTL appears to read a mesh into V, F, and N vectors */
-          igl::readSTL(
-              igl::dirname(filename)+
-              PATH_SEPARATOR +
-              stl_path,
-              V,F,N);
-        }
-        std::shared_ptr<TriangleSoup> soup(new TriangleSoup());
-        for(int f = 0;f<F.size();f++)
-        {
-          std::shared_ptr<Triangle> tri(new Triangle());
-          tri->corners = std::make_tuple(
-            Eigen::Vector3d( V[F[f][0]][0], V[F[f][0]][1], V[F[f][0]][2]),
-            Eigen::Vector3d( V[F[f][1]][0], V[F[f][1]][1], V[F[f][1]][2]),
-            Eigen::Vector3d( V[F[f][2]][0], V[F[f][2]][1], V[F[f][2]][2])
-          );
-          soup->triangles.push_back(tri);
-        }
-        objects.push_back(soup);
+        /* Wrap Plane inside my custom Object struct */
+        std::shared_ptr<Object> plane_obj = std::make_shared<Object>();
+        plane_obj->obj_type = PLANE;
+        plane_obj->obj = plane;
+
+        objects.push_back(plane_obj);
+        found_plane = true;
       }
+
       //objects.back()->material = default_material;
       if(jobj.count("material"))
       {
         if(materials.count(jobj["material"]))
         {
-          objects.back()->material = materials[jobj["material"]];
+            if (found_plane) {
+                std::shared_ptr<Plane> pl = std::static_pointer_cast<Plane>(objects.back()->obj);
+                pl->material = materials[jobj["material"]];
+            }
         }
       }
     }

@@ -1,16 +1,22 @@
 #ifndef PLANE_H
 #define PLANE_H
 
-#include "Object.h"
+#include <memory>
 #include <Eigen/Core>
+#include "Ray.h"
+#include "Material.h"
 
-class Plane : public Object
+class Plane
 {
   public:
     // Point on plane
     Eigen::Vector3d point;
     // Normal of plane
     Eigen::Vector3d normal;
+
+    /* Note we've made this a pointer */
+    std::shared_ptr<Material> material; 
+
   // Intersect plane with ray.
   //
   // Inputs:

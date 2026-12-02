@@ -57,14 +57,6 @@ int main(int argc, char **argv)
     Eigen::MatrixXd deformed_V;
     std::vector<Eigen::Affine3d, Eigen::aligned_allocator<Eigen::Affine3d>> T;
 
-    /* Load scene and camera settings from json file */
-    const std::string scene_json_path = "./assets/scene0.json";
-    Camera camera;
-    std::vector<std::shared_ptr<Object>> objects;
-    std::vector<std::shared_ptr<Light>> lights;
-
-    read_json(scene_json_path, camera, objects, lights);
-
     /* 
     * Triangle vector. This is the input for the BVH constructor.
     * Note this vector is only built once. Underneath the hood, forward kinematics
@@ -77,6 +69,14 @@ int main(int argc, char **argv)
     for (int f = 0; f < F.rows(); f++) {
         triangles.emplace_back(std::make_shared<MeshTriangle>(V, F, f));
     }
+
+    /* Load scene and camera settings from json file */
+    const std::string scene_json_path = "./assets/scene0.json";
+    Camera camera;
+    std::vector<std::shared_ptr<Object>> objects;
+    std::vector<std::shared_ptr<Light>> lights;
+
+    read_json(scene_json_path, camera, objects, lights);
 
     /* Pixel buffer */ 
     std::vector<unsigned char> frame(3*width*height);
@@ -94,14 +94,22 @@ int main(int argc, char **argv)
         /* Compute AABB tree. Note we're rebuilding the tree every iteration (let's hope this is fine) */
         std::shared_ptr<AABBTree> root = std::make_shared<AABBTree>(triangles);
 
+        /* Wrap the tree in our Object struct and push into the Objects array so it can be ray traced */
+        auto tree_obj = std::make_shared<Object>();
+        tree_obj->obj_type = AABBTREE;
+        tree_obj->obj = root;
+
+        objects.push_back(tree_obj);
+
         /* Render frame with ray tracing layer */
         for (unsigned i = 0; i < height; i++)
         {
             for (unsigned j = 0; j < width; j++)
             {
-                Eigen::Vector3d rgb(0, 0, 0);
-
                 Ray ray = viewing_ray(camera, i, j, width, height);
+                
+                const Eigen::Vector3d rgb = raycolor(ray, 1.0, objects, lights, 0);
+
             }
         }
 

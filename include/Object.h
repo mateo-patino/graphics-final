@@ -5,8 +5,22 @@
 #include "BoundingBox.h"
 #include <Eigen/Core>
 #include <memory>
+
+/* Forward declaration */
 struct Ray;
-struct Object
+
+enum object_type {
+    PLANE,
+    AABBTREE
+}; 
+
+struct Object {
+    object_type obj_type;
+    std::shared_ptr<void> obj;
+};
+
+
+struct OldObject
 {
   /* This box member is initialized to an empty box whenever an Object is instantiated */
   BoundingBox box;
