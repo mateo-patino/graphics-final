@@ -58,7 +58,7 @@ void forward_kinematics(
     * branches of the tree may never be traversed or leaf nodes may be left 
     * unvisited.
     */
-    for (int i = 0; i < skeleton.size(); i++) 
+    for (int i = 0; i < static_cast<int>(skeleton.size()); i++) 
     {
         fk_helper(skeleton, i, T, computed);
     }

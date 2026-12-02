@@ -1,7 +1,5 @@
 #include <Eigen/Core>
 
-constexpr double EPSILON = 0.0000001;
-
 Eigen::Vector3d reflect(const Eigen::Vector3d & in, const Eigen::Vector3d & n)
 {
     /* Should technically already be normalized, but just in case */

@@ -21,7 +21,7 @@ void linear_blend_skinning(
         Eigen::Vector3d u = Eigen::Vector3d::Zero(); 
         Eigen::Vector3d v = V.row(j).transpose();
 
-        for (int i = 0; i < skeleton.size(); i++)
+        for (int i = 0; i < static_cast<int>(skeleton.size()); i++)
         {
             /* -1 means no associated weight, so this bone doesn't contribute anything */
             if (skeleton[i].weight_index == -1) {

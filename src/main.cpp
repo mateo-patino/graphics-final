@@ -22,6 +22,8 @@
 
 int main(int argc, char **argv)
 {
+    (void) argc;
+    (void) argv;
     /*
     
     For every (t, frame) requested:
@@ -115,10 +117,10 @@ int main(int argc, char **argv)
     /* Pixel buffer */ 
     std::vector<unsigned char> frame(3*width*height);
 
-    for (int nf = 0; nf < num_frames; nf++) 
+    for (unsigned nf = 0; nf < num_frames; nf++) 
     {
         /* Compute mesh at time t. Find xzx for all bones, compute new T, and then deform mesh */
-        for (int b = 0; b < sk.size(); b++) {
+        for (int b = 0; b < static_cast<int>(sk.size()); b++) {
             sk[b].xzx = catmull_rom_interpolation(fk_anim[b], t);
         }
 
@@ -137,10 +139,9 @@ int main(int argc, char **argv)
                 
                 const Eigen::Vector3d rgb = raycolor(ray, 1.0, objects, lights, 0);
 
-                auto clamp = [](double s){ return std::max(std::min(s,1.0),0.0);};
-                frame[0+3*(j+width*i)] = std::round(255.0*linear_to_srgb(rgb(0)));
-                frame[1+3*(j+width*i)] = std::round(255.0*linear_to_srgb(rgb(1)));
-                frame[2+3*(j+width*i)] = std::round(255.0*linear_to_srgb(rgb(2)));
+                frame[0+3*(j+width*i)] = static_cast<unsigned char>(std::round(255.0*linear_to_srgb(rgb(0))));
+                frame[1+3*(j+width*i)] = static_cast<unsigned char>(std::round(255.0*linear_to_srgb(rgb(1))));
+                frame[2+3*(j+width*i)] = static_cast<unsigned char>(std::round(255.0*linear_to_srgb(rgb(2))));
             }
         }
         

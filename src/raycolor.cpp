@@ -49,7 +49,7 @@ Eigen::Vector3d raycolor(const Ray & ray, const double min_t, const std::vector<
     /* Iterate over all objects, recording the first/closest hit. If no hit, return background color (0, 0, 0)  */
     int hit_id = -1;
 
-    for (int i = 0; i < objects.size(); i++) 
+    for (int i = 0; i < static_cast<int>(objects.size()); i++) 
     {
         bool got_hit = false;
         auto object = objects[i];

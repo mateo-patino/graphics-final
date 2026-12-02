@@ -26,10 +26,10 @@ class Bone
       int _weight_index,
       Eigen::Affine3d _rest_T,
       double _length):
-      rest_T(std::move(_rest_T)),
-      length(std::move(_length)),
       parent_index(std::move(_parent_index)),
       weight_index(std::move(_weight_index)),
+      rest_T(std::move(_rest_T)),
+      length(std::move(_length)),
       xzx(0,0,0),
       xzx_max(inf,inf,inf),
       xzx_min(-inf,-inf,-inf)

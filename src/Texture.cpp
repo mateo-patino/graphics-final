@@ -66,7 +66,7 @@ bool load_diffuse_textures(const std::string & texture_dir, std::vector<MeshMate
     textures.clear();
 
     // Visit every character material in material ID order.
-    for (int i = 0; i < materials.size(); i++)
+    for (std::size_t i = 0; i < materials.size(); i++)
     {
         materials[i].texture_id = -1;
 

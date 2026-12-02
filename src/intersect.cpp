@@ -37,6 +37,17 @@ static OBJECT_TYPE get_object_type(const std::shared_ptr<aabb_node>& obj) {
     return PRIMITIVE;
 }
 
+static Eigen::Vector3d triangle_normal(const std::shared_ptr<MeshTriangle> & triangle)
+{
+    // Convert the triangle's dynamic matrix rows into fixed-size vectors.
+    Eigen::Vector3d A = triangle->V.row(triangle->F(triangle->f,0)).transpose();
+    Eigen::Vector3d B = triangle->V.row(triangle->F(triangle->f,1)).transpose();
+    Eigen::Vector3d C = triangle->V.row(triangle->F(triangle->f,2)).transpose();
+
+    // Compute and normalize the triangle normal.
+    return (B - A).cross(C - A).normalized();
+}
+
 
 /* Ray-Plane intersection test */
 bool ray_intersect_plane(const Ray& ray, const Plane& plane, const double min_t, double& t, Eigen::Vector3d& n)
@@ -102,8 +113,7 @@ bool ray_intersect_aabb(const Ray& ray, const std::shared_ptr<aabb_node> tree, c
         {
             /* Could this incorrectly overwrite desc_left? Intuitively it shouldnt */
             desc_left = tree->left;
-            normal_left = (triangle->V.row(triangle->F(triangle->f,1)) - triangle->V.row(triangle->F(triangle->f,0))).transpose()
-                        .cross((triangle->V.row(triangle->F(triangle->f,2)) - triangle->V.row(triangle->F(triangle->f,0))).transpose()).normalized();
+            normal_left = triangle_normal(triangle);
             left_hit = true;
         }
     }
@@ -123,8 +133,7 @@ bool ray_intersect_aabb(const Ray& ray, const std::shared_ptr<aabb_node> tree, c
                                    min_t, max_t, t_tmp_right)) 
         {
             desc_right = tree->right;
-            normal_right = (triangle->V.row(triangle->F(triangle->f,1)) - triangle->V.row(triangle->F(triangle->f,0))).transpose()
-                         .cross((triangle->V.row(triangle->F(triangle->f,2)) - triangle->V.row(triangle->F(triangle->f,0))).transpose()).normalized();
+            normal_right = triangle_normal(triangle);
             right_hit = true;
         }
     }

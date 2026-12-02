@@ -105,7 +105,7 @@ IGL_INLINE bool igl::readSTL(
     size_t num_faces = *reinterpret_cast<unsigned int*>(buf);
     fseek(stl_file,0,SEEK_END);
     int file_size = ftell(stl_file);
-    if(file_size == 80 + 4 + (4*12 + 2) * num_faces)
+    if(static_cast<size_t>(file_size) == 80 + 4 + (4*12 + 2) * num_faces)
     {
       is_ascii = false;
     }else

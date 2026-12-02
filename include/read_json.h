@@ -10,7 +10,7 @@
 #include "MeshMaterial.h"
 // Forward declaration
 struct Object;
-struct Light;
+class Light;
 
 // Read a scene description from a .json file
 //
@@ -177,7 +177,7 @@ inline bool read_json(
   }
 
   /* Object parsing happens here */
-  auto parse_objects = [&parse_Vector3d,&filename,&materials](
+  auto parse_objects = [&parse_Vector3d,&materials](
     const json & j,
     std::vector<std::shared_ptr<Object> > & objects)
   {

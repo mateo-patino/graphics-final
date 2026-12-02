@@ -58,7 +58,7 @@ Eigen::Vector3d catmull_rom_interpolation(
         return keyframes[0].second;
     }
     /* Query time is after latest keyframe available */
-    else if (idx == keyframes.size()) {
+    else if (idx == static_cast<int>(keyframes.size())) {
         return keyframes.back().second;
     }
 

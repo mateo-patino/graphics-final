@@ -10,6 +10,8 @@
 */
 void DirectionalLight::direction(const Eigen::Vector3d & q, Eigen::Vector3d & d, double & max_t) const
 {
+    (void) q;
+
     d = -1 * this->d.normalized();
 
     /* Directional lights are infinitely far away by definition */
