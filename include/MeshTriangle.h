@@ -2,10 +2,12 @@
 #define MESH_TRIANGLE_H
 
 #include "Object.h"
+#include "AABBTree.h"
 #include <Eigen/Core>
 #include <memory>
 
-struct MeshTriangle : public Object
+struct aabb_node;
+struct MeshTriangle : aabb_node
 {
   public:
     // Pointer to mesh vertex position list
@@ -26,25 +28,17 @@ struct MeshTriangle : public Object
       const Eigen::MatrixXd & V,
       const Eigen::MatrixXi & F,
       const int f);
-    // Object implementations (see Object.h)
-    inline bool ray_intersect(
-      const Ray& ray,
-      const double min_t,
-      const double max_t,
-      double & t,
-      std::shared_ptr<Object> & descendant) const override;
 };
 
 
 // Implementation
 
 #include "insert_triangle_into_box.h"
-#include "ray_intersect_triangle.h"
 
 inline MeshTriangle::MeshTriangle(
     const Eigen::MatrixXd & _V,
     const Eigen::MatrixXi & _F,
-    const int _f): V(_V), F(_F), f(_f)
+    const int _f): aabb_node(), V(_V), F(_F), f(_f)
 {
   insert_triangle_into_box(
     V.row(F(f,0)),
@@ -52,25 +46,5 @@ inline MeshTriangle::MeshTriangle(
     V.row(F(f,2)),
     box);
 }
-
-// Simple wrapper around `ray_intersect_triangle`
-inline bool MeshTriangle::ray_intersect(
-  const Ray& ray,
-  const double min_t,
-  const double max_t,
-  double & t,
-  std::shared_ptr<Object> & descendant) const
-{
-  // descendant doesn't make sense so it's not touched
-  return ray_intersect_triangle(
-    ray,
-    V.row(F(f,0)),
-    V.row(F(f,1)),
-    V.row(F(f,2)),
-    min_t,
-    max_t,
-    t);
-}
-
 
 #endif

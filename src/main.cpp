@@ -5,7 +5,7 @@
 
 #include "read_model_and_rig_from_json.h" 
 #include "Camera.h"
-//#include "read_json.h"
+#include "read_json.h"
 #include "catmull_rom_interpolation.h"
 #include "forward_kinematics.h"
 #include "linear_blend_skinning.h"
@@ -63,7 +63,7 @@ int main(int argc, char **argv)
     * will modify the V and F matrices that MeshTriangle stores (as references).
     * Note that each MeshTriangle itself does not change throughout the animation.
     */
-    std::vector<std::shared_ptr<Object>> triangles;
+    std::vector<std::shared_ptr<MeshTriangle>> triangles;
     triangles.reserve(F.rows());
 
     for (int f = 0; f < F.rows(); f++) {
@@ -92,7 +92,7 @@ int main(int argc, char **argv)
         linear_blend_skinning(V, sk, T, W, deformed_V);
 
         /* Compute AABB tree. Note we're rebuilding the tree every iteration (let's hope this is fine) */
-        std::shared_ptr<AABBTree> root = std::make_shared<AABBTree>(triangles);
+        std::shared_ptr<aabb_node> root = std::make_shared<aabb_node>(triangles);
 
         /* Wrap the tree in our Object struct and push into the Objects array so it can be ray traced */
         auto tree_obj = std::make_shared<Object>();

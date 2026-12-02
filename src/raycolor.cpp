@@ -1,5 +1,5 @@
 #include "raycolor.h"
-//#include "intersect.h"
+#include "intersect.h"
 #include "blinn_phong_shading.h"
 #include "reflect.h"
 #include "Ray.h"
@@ -17,7 +17,6 @@ constexpr int MAX_RECURSIVE_DEPTH = 10;
 Eigen::Vector3d raycolor(const Ray & ray, const double min_t, const std::vector< std::shared_ptr<Object> > & objects, 
         const std::vector< std::shared_ptr<Light> > & lights, const int num_recursive_calls)
 {
- 
     /* Check if current ray intersects at all. If not, return background color */
     double t = 0;
     Eigen::Vector3d normal;
@@ -25,10 +24,9 @@ Eigen::Vector3d raycolor(const Ray & ray, const double min_t, const std::vector<
     /* For saving partial hit information */
     Eigen::Vector3d normal_tmp;
     double t_tmp;
-    std::shared_ptr<???> descendant; // only used if ray hits a tree descendant
+    std::shared_ptr<aabb_node> descendant; // only used if ray hits a tree descendant
 
     /* Iterate over all objects, recording the first/closest hit. If no hit, return background color (0, 0, 0)  */
-    std::shared_ptr<void> ptr;
     int hit_id = -1;
 
     for (int i = 0; i < objects.size(); i++) 
@@ -37,12 +35,12 @@ Eigen::Vector3d raycolor(const Ray & ray, const double min_t, const std::vector<
         auto object = objects[i];
 
         if (object->obj_type == PLANE) {
-            ptr = std::static_pointer_cast<Plane>(object->obj);
+            auto ptr = std::static_pointer_cast<Plane>(object->obj);
             got_hit = ray_intersect_plane(ray, *ptr, min_t, t_tmp, normal_tmp); 
         }
         else if (object->obj_type == AABBTREE)
         {
-            ptr = std::static_pointer_cast<AABBTree>(object->obj);
+            auto ptr = std::static_pointer_cast<aabb_node>(object->obj);
             got_hit = ray_intersect_aabb(ray, ptr, min_t, max_t, t_tmp, descendant, normal_tmp);
         }
         

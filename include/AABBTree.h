@@ -10,20 +10,18 @@
 // Implementation
 #include "ray_intersect_box.h"
 
-struct AABBTree: public std::enable_shared_from_this<AABBTree>
+struct aabb_node 
 {
   // Pointers to left and right subtree branches. These could be another
   // AABBTree (internal node) or a leaf (primitive Object like MeshTriangle, or
   // CloudPoint)
-  std::shared_ptr<Object> left;
-  std::shared_ptr<Object> right;
+  std::shared_ptr<aabb_node> left;
+  std::shared_ptr<aabb_node> right;
 
   BoundingBox box;
 
-  // For debugging, keep track of the depth (root has depth == 0)
-  int depth;
-  // For debugging, keep track of the number leaf, descendants 
-  int num_leaves;
+  // Construct an empty node. MeshTriangle uses this constructor for its base.
+  aabb_node() = default;
 
   // Construct a axis-aligned bounding box tree given a list of objects. Use the
   // midpoint along the longest axis of the box containing the given objects to
@@ -36,7 +34,15 @@ struct AABBTree: public std::enable_shared_from_this<AABBTree>
   //       their depth+1)
   // Side effects: num_leaves is set to objects.size() and left/right pointers
   // set to subtrees or leaf Objects accordingly.
-  AABBTree(const std::vector<std::shared_ptr<Object> > & objects, int depth=0);
+  aabb_node(const std::vector<std::shared_ptr<aabb_node> > & triangles);
+
+  // Object implementations (see Object.h for API)
+  bool ray_intersect(
+    const Ray& ray,
+    const double min_t,
+    const double max_t,
+    double & t,
+    std::shared_ptr<Object> & descendant) const;
 };
 
 #endif
