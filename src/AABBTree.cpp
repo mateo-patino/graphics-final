@@ -34,7 +34,7 @@ static int get_object_at_median(std::vector<std::shared_ptr<aabb_node>>& lst, in
 }
 
 
-static void create_aabb_tree(std::vector<std::shared_ptr<aabb_node>> lst, aabb_node& node, int low, int high) {
+static void create_aabb_tree(std::vector<std::shared_ptr<aabb_node>>& lst, aabb_node& node, int low, int high) {
      
     if (low > high) {
         return;

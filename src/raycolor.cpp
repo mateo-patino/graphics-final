@@ -9,6 +9,7 @@
 
 #include <limits>
 #include <algorithm>
+#include <iostream>
 #include <cmath>
 
 /* Fudge factor for detecting intersections. SHOULD ALWAYS BE A POSITIVE VALUE */

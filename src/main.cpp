@@ -22,30 +22,20 @@
 
 int main(int argc, char **argv)
 {
-    (void) argc;
-    (void) argv;
-    /*
-    
-    For every (t, frame) requested:
-        
-        compute the Spiderman mesh at time t
-
-        put it into a BVH
-
-        feed mesh and scene info into ray tracer
-
-        render and save a single frame
-
-    */
+    if (argc != 5) 
+    {
+        std::cerr << "Usage: ./spiderman <duration> <width> <height> <nproc>\n"; 
+        return EXIT_FAILURE;
+    }
 
     /* Video settings (fps, duration, etc.) */
-    const unsigned total_duration = 30; // seconds 
-    const unsigned fps = 60;
+    const unsigned total_duration = static_cast<unsigned>(std::stoul(argv[1])); // seconds 
+    const unsigned fps = 30;
     const unsigned num_frames = total_duration * fps; 
 
     /* Resolution */
-    const unsigned width = 1920;
-    const unsigned height = 1080;
+    const unsigned width = static_cast<unsigned>(std::stoul(argv[2]));
+    const unsigned height = static_cast<unsigned>(std::stoul(argv[3]));
 
     /* Time stepping */
     const double dt = static_cast<double>(total_duration) / num_frames;
@@ -53,7 +43,7 @@ int main(int argc, char **argv)
 
     /* Output path */
     namespace fs = std::filesystem;
-    const std::string label = "first_test";
+    const std::string label = "testx";
     std::string output_dir = "renders/" + label + "/";
 
     if (fs::exists(output_dir)){
@@ -73,13 +63,17 @@ int main(int argc, char **argv)
     std::vector<std::vector<std::pair<double, Eigen::Vector3d>>> fk_anim;
     Skeleton sk;
 
-    read_model_and_rig_from_json(mesh_json_path, V, F, TC, FTC, face_material, sk, W, fk_anim, b);
+    if (!read_model_and_rig_from_json(mesh_json_path, V, F, TC, FTC, face_material, sk, W, fk_anim, b))
+    {
+        std::cerr << "Error: could not read " << mesh_json_path << "\n";
+        return EXIT_FAILURE;
+    }
 
     Eigen::MatrixXd deformed_V = V;
     std::vector<Eigen::Affine3d, Eigen::aligned_allocator<Eigen::Affine3d>> T;
 
     /* Load scene and camera settings from json file */
-    const std::string scene_json_path = "./assets/scene0.json";
+    const std::string scene_json_path = "./assets/scene.json";
     Camera camera;
     std::vector<std::shared_ptr<Object>> objects;
     std::vector<std::shared_ptr<Light>> lights;
@@ -87,10 +81,20 @@ int main(int argc, char **argv)
     MeshMaterial default_mesh_material;
     std::vector<Texture> textures;
 
-    read_json(scene_json_path, camera, objects, lights, mesh_materials, default_mesh_material);
+    if (!read_json(scene_json_path, camera, objects, lights, mesh_materials, default_mesh_material))
+    {
+        std::cerr << "Error: could not read " << scene_json_path << "\n";
+        return EXIT_FAILURE;
+    }
+
 
     // Load the diffuse texture images used by the character materials.
-    load_diffuse_textures("./assets/textures", mesh_materials, textures);
+    const std::string textures_path = "./assets/textures";
+    if (!load_diffuse_textures(textures_path, mesh_materials, textures))
+    {
+        std::cerr << "Error: could not read " << textures_path << "\n";
+        return EXIT_FAILURE;
+    }
 
     /* 
     * Triangle vector. This is the input for the BVH constructor.
@@ -119,7 +123,10 @@ int main(int argc, char **argv)
 
     for (unsigned nf = 0; nf < num_frames; nf++) 
     {
+        std::cout << "\nProcessing frame " << nf << " out of " << num_frames << "\n";
+
         /* Compute mesh at time t. Find xzx for all bones, compute new T, and then deform mesh */
+        std::cout << "Animation...\n";
         for (int b = 0; b < static_cast<int>(sk.size()); b++) {
             sk[b].xzx = catmull_rom_interpolation(fk_anim[b], t);
         }
@@ -131,6 +138,7 @@ int main(int argc, char **argv)
         refit_aabb_tree(root);
 
         /* Render frame with ray tracing layer */
+        std::cout << "Rendering...\n";
         for (unsigned i = 0; i < height; i++)
         {
             for (unsigned j = 0; j < width; j++)
@@ -145,7 +153,7 @@ int main(int argc, char **argv)
             }
         }
         
-        const std::string path = output_dir + "frame_" + std::to_string(nf) + ".ppm";
+        const std::string path = output_dir + "frame_" + std::to_string(nf+1) + ".ppm";
         
         if (!write_ppm(path, frame, width, height)) {
             std::cerr << "Error: failed to write frame " << nf << " to " << path << "\n";
