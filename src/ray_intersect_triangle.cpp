@@ -37,7 +37,6 @@ bool ray_intersect_triangle(
    const Eigen::Vector3d eye = ray.origin;
    const Eigen::Vector3d dir = ray.direction;
     
-    /* TODO: develop robust numerical equality/math comparison tools */
     /*
     * If the ray's direction is normal to the triangle's normal vector,
     * no intersection occurs (ray and plane are parallel). 

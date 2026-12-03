@@ -2,8 +2,9 @@
 #include <vector>
 #include <Eigen/Core>
 #include <memory>
-#include <algorithm>
 #include <cstdlib>
+#include <unistd.h>
+#include <sys/wait.h>
 
 #include "read_model_and_rig_from_json.h" 
 #include "Camera.h"
@@ -20,11 +21,14 @@
 #include "viewing_ray.h"
 #include "write_ppm.h"
 
+// 10:58 pm start on 120 frames
+// 11:05 pm end
+
 int main(int argc, char **argv)
 {
-    if (argc != 5) 
+    if (argc != 6) 
     {
-        std::cerr << "Usage: ./spiderman <duration> <width> <height> <nproc>\n"; 
+        std::cerr << "Usage: ./spiderman <duration> <width> <height> <nproc> <label>\n"; 
         return EXIT_FAILURE;
     }
 
@@ -37,13 +41,10 @@ int main(int argc, char **argv)
     const unsigned width = static_cast<unsigned>(std::stoul(argv[2]));
     const unsigned height = static_cast<unsigned>(std::stoul(argv[3]));
 
-    /* Time stepping */
-    const double dt = static_cast<double>(total_duration) / num_frames;
-    double t = 0;
 
     /* Output path */
     namespace fs = std::filesystem;
-    const std::string label = "testx";
+    const std::string label = argv[5];
     std::string output_dir = "renders/" + label + "/";
 
     if (fs::exists(output_dir)){
@@ -87,9 +88,8 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
 
-
     // Load the diffuse texture images used by the character materials.
-    const std::string textures_path = "./assets/textures";
+    const std::string textures_path = "./assets/textures_softer";
     if (!load_diffuse_textures(textures_path, mesh_materials, textures))
     {
         std::cerr << "Error: could not read " << textures_path << "\n";
@@ -106,6 +106,12 @@ int main(int argc, char **argv)
     triangles.reserve(F.rows());
 
     for (int f = 0; f < F.rows(); f++) {
+        // Do not add duplicate environment geometry to the BVH.
+        const int material_id = face_material(f);
+        if (material_id >= 0 && material_id < static_cast<int>(mesh_materials.size()) && mesh_materials[material_id].skip && mesh_materials[material_id].name.find("27_") == 0) {
+            continue;
+        }
+
         triangles.emplace_back(std::make_shared<MeshTriangle>(deformed_V, F, TC, FTC, face_material, mesh_materials, textures, f));
     }
 
@@ -118,12 +124,54 @@ int main(int argc, char **argv)
     tree_obj->obj = root;
     objects.push_back(tree_obj);
 
+    /* Spawn nproc - 1 processes, distributing the number of frames to render among them */
+    const int nproc = std::stoi(argv[4]);
+    
+    /* Zero-based frame indidces (inclusive) */
+    const unsigned frames_per_proc = num_frames / nproc;
+    unsigned start_nf = 0, end_nf = frames_per_proc - 1;
+
+    /* Parent process renders frames 0 through frames_per_proc - 1. The nproc - 1 children do the rest */
+    std::vector<pid_t> pids(nproc - 1);
+    bool i_am_parent = true;
+    for (int i = 1; i < nproc; i++)
+    {
+        pid_t pid = fork();
+
+        if (pid == -1) {
+            std::cerr << "Error: fork() failed.\n";
+            return EXIT_FAILURE;
+        }
+        else if (pid == 0) 
+        {
+            start_nf = i * frames_per_proc;
+            end_nf = (i + 1) * frames_per_proc - 1;
+
+            /* Check if last process, if so give remainder frames */
+            if (i == nproc - 1) {
+                end_nf += num_frames % nproc;
+            }
+
+            i_am_parent = false;
+            break;
+        }
+        else {
+            pids[i-1] = pid;
+        }
+    }
+
+    std::cout << "Rending frames " << start_nf << " through " << end_nf << "\n";
+
     /* Pixel buffer */ 
     std::vector<unsigned char> frame(3*width*height);
 
-    for (unsigned nf = 0; nf < num_frames; nf++) 
+    /* Time stepping */
+    const double dt = static_cast<double>(total_duration) / num_frames;
+    double t = start_nf * dt;
+
+    for (unsigned nf = start_nf; nf <= end_nf && nf < num_frames; nf++) 
     {
-        std::cout << "\nProcessing frame " << nf << " out of " << num_frames << "\n";
+        std::cout << "\nProcessing frame " << nf << " out of " << num_frames - 1 << "\n";
 
         /* Compute mesh at time t. Find xzx for all bones, compute new T, and then deform mesh */
         std::cout << "Animation...\n";
@@ -162,6 +210,31 @@ int main(int argc, char **argv)
 
         std::cout << "Successfully saved frame " << nf << " to " << path << "\n";
         t += dt;
+    }
+
+    /* Reap children */
+    if (i_am_parent) 
+    {
+        int status;
+        for (pid_t pid : pids) {
+            std::cout << "Parent is now waiting for PID " << pid << "\n";
+            waitpid(pid, &status, 0);
+
+            if (WIFEXITED(status)) 
+            {
+                int exit_code = WEXITSTATUS(status);
+                if (exit_code == 0) {
+                    std::cout << "Process with PID " << pid << " succeeded\n";
+                }
+                else {
+                    std::cout << "Process with PID " << pid << "failed\n";
+                }
+            }
+            else if (WIFSIGNALED(status)) 
+            {
+                std::cout << "Process with PID " << pid << " was terminated by signal " << WTERMSIG(status) << "\n";
+            }
+        }
     }
 
     return EXIT_SUCCESS;

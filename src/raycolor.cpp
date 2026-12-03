@@ -41,6 +41,7 @@ Eigen::Vector3d raycolor(const Ray & ray, const double min_t, const std::vector<
     /* Check if current ray intersects at all. If not, return background color */
     double t = std::numeric_limits<double>::infinity();
     Eigen::Vector3d normal;
+    int best_priority = 0;
 
     /* For saving partial hit information */
     Eigen::Vector3d normal_tmp;
@@ -54,6 +55,7 @@ Eigen::Vector3d raycolor(const Ray & ray, const double min_t, const std::vector<
     {
         bool got_hit = false;
         auto object = objects[i];
+        int hit_priority = 0;
 
         if (object->obj_type == PLANE) {
             auto ptr = std::static_pointer_cast<Plane>(object->obj);
@@ -63,14 +65,21 @@ Eigen::Vector3d raycolor(const Ray & ray, const double min_t, const std::vector<
         {
             auto ptr = std::static_pointer_cast<aabb_node>(object->obj);
             got_hit = ray_intersect_aabb(ray, ptr, min_t, std::numeric_limits<double>::infinity(), t_tmp, descendant, normal_tmp);
+            if (got_hit && descendant) {
+                std::shared_ptr<MeshTriangle> triangle = std::static_pointer_cast<MeshTriangle>(descendant);
+                if (triangle->materials && triangle->material_id >= 0) {
+                    hit_priority = (*triangle->materials)[triangle->material_id].priority;
+                }
+            }
         }
         
         /* Update hit information */
-        if (got_hit && t_tmp > min_t && t_tmp < t) 
+        if (got_hit && t_tmp > min_t && (t_tmp < t - EPSILON || (std::abs(t_tmp - t) <= EPSILON && hit_priority > best_priority))) 
         {
             t = t_tmp;
             normal = normal_tmp;
             hit_id = i;
+            best_priority = hit_priority;
         }
     }
 

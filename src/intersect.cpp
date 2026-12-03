@@ -49,6 +49,17 @@ static Eigen::Vector3d triangle_normal(const std::shared_ptr<MeshTriangle> & tri
 }
 
 
+static int get_material_priority(const std::shared_ptr<aabb_node>& obj)
+{
+    std::shared_ptr<MeshTriangle> triangle = std::static_pointer_cast<MeshTriangle>(obj);
+    if (!triangle->materials || triangle->material_id < 0) {
+        return 0;
+    }
+
+    return (*triangle->materials)[triangle->material_id].priority;
+}
+
+
 /* Ray-Plane intersection test */
 bool ray_intersect_plane(const Ray& ray, const Plane& plane, const double min_t, double& t, Eigen::Vector3d& n)
 {
@@ -151,7 +162,17 @@ bool ray_intersect_aabb(const Ray& ray, const std::shared_ptr<aabb_node> tree, c
         select_side = RIGHT;
     }
     else if (left_hit && right_hit) {
-        select_side = t_tmp_left < t_tmp_right ? LEFT : RIGHT;
+        if (t_tmp_left < t_tmp_right - EPSILON) {
+            select_side = LEFT;
+        }
+        else if (t_tmp_right < t_tmp_left - EPSILON) {
+            select_side = RIGHT;
+        }
+        else {
+            const int left_priority = get_material_priority(desc_left);
+            const int right_priority = get_material_priority(desc_right);
+            select_side = left_priority > right_priority ? LEFT : RIGHT;
+        }
     }
     else {
         return false;

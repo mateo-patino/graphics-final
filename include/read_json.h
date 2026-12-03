@@ -135,7 +135,7 @@ inline bool read_json(
   default_mesh_material.texture = "";
   default_mesh_material.has_texture = false;
   default_mesh_material.texture_id = -1;
-  default_mesh_material.color = Eigen::Vector3d::Ones();
+  default_mesh_material.color = Eigen::Vector3d(0.05, 0.05, 0.05);
   default_mesh_material.has_color = false;
   default_mesh_material.skip = false;
   default_mesh_material.priority = 0;
@@ -153,7 +153,8 @@ inline bool read_json(
     material.texture = "";
     material.has_texture = false;
     material.texture_id = -1;
-    material.color = Eigen::Vector3d::Ones();
+    // Use a dark neutral color when a material has no texture or explicit color.
+    material.color = Eigen::Vector3d(0.05, 0.05, 0.05);
     material.has_color = false;
     material.skip = false;
     material.priority = 0;
@@ -170,6 +171,9 @@ inline bool read_json(
     }
     if ((*it).count("skip")) material.skip = (*it)["skip"];
     if ((*it).count("priority")) material.priority = (*it)["priority"];
+    if (!(*it).count("priority") && (material.name.find("upperweb") != std::string::npos || material.name.find("lowerweb") != std::string::npos)) {
+      material.priority = 1;
+    }
     if ((*it).count("ks")) material.ks = parse_Vector3d((*it)["ks"]);
     if ((*it).count("km")) material.km = parse_Vector3d((*it)["km"]);
     if ((*it).count("phong_exponent")) material.phong_exponent = (*it)["phong_exponent"];
